@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safetensors Explorer</title>
+<style>
+  :root{
+    --bg:#0b0e14; --bg2:#11151f; --bg3:#171c29; --line:#232a3b; --line2:#2e3750;
+    --tx:#e6e9f0; --tx2:#9aa3b8; --tx3:#5f6a84;
+    --acc:#5eead4; --acc2:#38bdf8; --warn:#fbbf24; --err:#f87171;
+    --mono:ui-monospace,'SF Mono','Cascadia Code',Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- header ---------- */
+  header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--bg2);height:56px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px;white-space:nowrap}
+  .logo svg{flex:none}
+  .logo em{font-style:normal;color:var(--acc)}
+  .tagline{color:var(--tx3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header .sp{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3);font-size:13px;font-weight:600;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--acc);color:var(--acc)}
+  .btn.primary{background:linear-gradient(135deg,#0d9488,#0ea5e9);border:none;color:#fff}
+  .btn.primary:hover{filter:brightness(1.15);color:#fff}
+  .btn.ghost{border-color:transparent;color:var(--tx2)}
+  .btn.ghost:hover{color:var(--err);border-color:var(--err)}
+
+  /* ---------- dropzone ---------- */
+  #drop{position:absolute;inset:56px 0 0 0;display:flex;align-items:center;justify-content:center;padding:24px}
+  .dropcard{max-width:660px;width:100%;border:2px dashed var(--line2);border-radius:18px;padding:52px 44px;text-align:center;background:var(--bg2);transition:.2s}
+  .dropcard.hot{border-color:var(--acc);background:#0e1a1e;transform:scale(1.01)}
+  .dropcard h1{font-size:24px;margin:18px 0 8px}
+  .dropcard p{color:var(--tx2);margin-bottom:6px}
+  .dropcard .fine{color:var(--tx3);font-size:12px;margin-top:22px}
+  .dropcard .row{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+  .dropcard code{font-family:var(--mono);font-size:12px;background:var(--bg3);padding:2px 7px;border-radius:6px;color:var(--acc)}
+  .privacy{display:inline-flex;align-items:center;gap:6px;color:var(--acc);font-size:12px;font-weight:600;margin-top:14px}
+
+  /* ---------- app layout ---------- */
+  #app{position:absolute;inset:56px 0 0 0;display:grid;grid-template-columns:264px minmax(0,1fr) 380px;gap:0}
+  #app[hidden]{display:none}
+  aside{border-right:1px solid var(--line);background:var(--bg2);overflow-y:auto;padding:14px}
+  main{overflow-y:auto;padding:16px 18px 40px;min-width:0}
+  #detail{border-left:1px solid var(--line);background:var(--bg2);overflow-y:auto;padding:16px}
+  @media (max-width:1180px){#app{grid-template-columns:230px minmax(0,1fr)}#detail{position:fixed;right:0;top:56px;bottom:0;width:min(420px,92vw);z-index:40;box-shadow:-12px 0 40px #000a;transform:translateX(105%);transition:.25s}#detail.open{transform:none}}
+
+  .sect{margin-bottom:18px}
+  .sect h3{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--tx3);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .card{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+
+  /* sidebar */
+  .fileitem{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;border:1px solid transparent;cursor:pointer;margin-bottom:4px}
+  .fileitem:hover{background:var(--bg3)}
+  .fileitem.active{background:var(--bg3);border-color:var(--acc)}
+  .fileitem .fn{font-family:var(--mono);font-size:12px;word-break:break-all}
+  .fileitem .fs{color:var(--tx3);font-size:11px}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12.5px}
+  .kv b{font-family:var(--mono);font-weight:600;color:var(--acc);text-align:right}
+  .kv span{color:var(--tx2)}
+  .dtrow{display:flex;align-items:center;gap:8px;font-size:12px;padding:2.5px 0}
+  .dtrow .sw{width:10px;height:10px;border-radius:3px;flex:none}
+  .dtrow .nm{font-family:var(--mono);width:64px;flex:none}
+  .dtrow .bar{flex:1;height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+  .dtrow .bar i{display:block;height:100%;border-radius:3px}
+  .dtrow .ct{color:var(--tx3);font-family:var(--mono);font-size:11px;width:52px;text-align:right;flex:none}
+  .meta{font-family:var(--mono);font-size:11.5px;color:var(--tx2);word-break:break-all;padding:2px 0}
+  .meta b{color:var(--acc2);font-weight:600}
+
+  /* layout map */
+  .maphead{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+  .maphead h2{font-size:15px}
+  .maphead .sub{color:var(--tx3);font-size:12px;font-family:var(--mono)}
+  .maphead select{margin-left:auto;background:var(--bg3);color:var(--tx);border:1px solid var(--line2);border-radius:7px;padding:4px 8px;font-size:12px}
+  #mapwrap{position:relative;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  #map{width:100%;height:64px;display:block;border-radius:6px;cursor:pointer}
+  #legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px}
+  .lg{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--tx2);font-family:var(--mono);cursor:pointer}
+  .lg:hover{color:var(--tx)}
+  .lg .sw{width:9px;height:9px;border-radius:3px}
+  #tip{position:fixed;z-index:99;pointer-events:none;background:#1a2030f2;border:1px solid var(--line2);border-radius:8px;padding:8px 11px;font-size:12px;max-width:340px;display:none;box-shadow:0 8px 24px #000a}
+  #tip .tn{font-family:var(--mono);color:var(--acc);word-break:break-all}
+  #tip .tr{color:var(--tx2);font-family:var(--mono);font-size:11px;margin-top:3px}
+
+  /* stats strip */
+  #stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+  .stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+  .stat .v{font-size:19px;font-weight:700;font-family:var(--mono);color:var(--acc)}
+  .stat .l{font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+
+  /* tabs + toolbar */
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .tab{padding:8px 16px;font-size:13px;font-weight:600;color:var(--tx2);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab.active{color:var(--acc);border-bottom-color:var(--acc)}
+  .toolbar{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+  .toolbar input[type=search]{flex:1;min-width:180px;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:7px 12px;color:var(--tx);font:13px var(--mono)}
+  .toolbar input[type=search]:focus{outline:none;border-color:var(--acc)}
+  .toolbar select{background:var(--bg2);color:var(--tx);border:1px solid var(--line2);border-radius:8px;padding:7px 9px;font-size:12.5px}
+  .toolbar .cnt{color:var(--tx3);font-size:12px;font-family:var(--mono)}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{position:sticky;top:0;background:var(--bg);text-align:left;padding:7px 10px;color:var(--tx3);font-size:11px;text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap;z-index:2}
+  thead th:hover{color:var(--acc)}
+  thead th .arr{color:var(--acc)}
+  tbody td{padding:6px 10px;border-bottom:1px solid #1a2030;font-family:var(--mono);white-space:nowrap}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:var(--bg2)}
+  tbody tr.sel{background:#12312e;outline:1px solid #14544c}
+  td.name{max-width:340px;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+  td.num{text-align:right;color:var(--tx2)}
+  th.num{text-align:right}
+  .dtchip{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11px;font-weight:600}
+  .shape{color:var(--tx2)}
+  .trunc{color:var(--tx3);font-size:12px;padding:10px;text-align:center;font-family:var(--mono)}
+
+  /* tree */
+  #tree{font-family:var(--mono);font-size:12.5px}
+  #tree details{margin-left:0}
+  #tree details>div{margin-left:16px;border-left:1px solid var(--line);padding-left:10px}
+  #tree summary{list-style:none;display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px;cursor:pointer}
+  #tree summary::-webkit-details-marker{display:none}
+  #tree summary:hover{background:var(--bg2)}
+  #tree summary .car{color:var(--tx3);font-size:10px;width:12px;flex:none;transition:.15s}
+  #tree details[open]>summary .car{transform:rotate(90deg)}
+  #tree summary .agg{margin-left:auto;color:var(--tx3);font-size:11px;white-space:nowrap}
+  #tree .leaf{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 24px;border-radius:6px;cursor:pointer;width:100%;text-align:left}
+  #tree .leaf:hover{background:var(--bg2)}
+  #tree .leaf.sel{background:#12312e}
+  #tree .leaf .agg{margin-left:auto;color:var(--tx3);font-size:11px;white-space:nowrap}
+  #tree .seg{color:var(--acc2)}
+  #tree .leaf .seg{color:var(--tx)}
+
+  /* detail panel */
+  #detail .empty{color:var(--tx3);text-align:center;margin-top:70px;font-size:13px}
+  #detail .empty svg{opacity:.35;margin-bottom:12px}
+  .dname{font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--acc);word-break:break-all;cursor:pointer;line-height:1.45}
+  .dname:hover{text-decoration:underline dotted}
+  .dfile{font-size:11px;color:var(--tx3);font-family:var(--mono);margin-top:3px;word-break:break-all}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+  .chip{background:var(--bg3);border:1px solid var(--line2);padding:3px 9px;border-radius:6px;font:11.5px var(--mono);color:var(--tx2)}
+  .chip b{color:var(--tx);font-weight:600}
+  .dsect{margin-top:16px}
+  .dsect h4{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--tx3);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .badge{font-size:10px;background:#3b2f14;color:var(--warn);padding:1px 7px;border-radius:5px;letter-spacing:.03em}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .scell{background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .scell .v{font-family:var(--mono);font-size:13px;font-weight:600}
+  .scell .l{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.07em}
+  .scell.bad .v{color:var(--err)}
+  .scell.good .v{color:var(--acc)}
+  #hist{width:100%;height:150px;display:block}
+  #heat,#spark{width:100%;display:block;border-radius:8px;background:var(--bg3);border:1px solid var(--line)}
+  .axis{display:flex;justify-content:space-between;font:10.5px var(--mono);color:var(--tx3);margin-top:3px}
+  .note{font-size:11px;color:var(--tx3);margin-top:6px}
+  .loading{color:var(--tx3);font-size:12px;font-family:var(--mono);padding:14px 0;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.4}}
+  #closeDetail{display:none;position:absolute;top:10px;right:12px;color:var(--tx3);font-size:18px;z-index:5}
+  @media (max-width:1180px){#closeDetail{display:block}}
+
+  /* toast */
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#2a1518;border:1px solid var(--err);color:#fecaca;padding:10px 18px;border-radius:10px;font-size:13px;z-index:100;transition:.25s;max-width:80vw}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+  #dragoverlay{position:fixed;inset:0;background:#0b0e14d9;z-index:90;display:none;align-items:center;justify-content:center;border:3px dashed var(--acc);pointer-events:none}
+  #dragoverlay.show{display:flex}
+  #dragoverlay div{font-size:22px;font-weight:700;color:var(--acc)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+      <rect x="1.5" y="1.5" width="23" height="23" rx="6" stroke="#5eead4" stroke-width="2"/>
+      <rect x="6" y="12" width="3.4" height="8" rx="1" fill="#38bdf8"/>
+      <rect x="11.3" y="7" width="3.4" height="13" rx="1" fill="#5eead4"/>
+      <rect x="16.6" y="10" width="3.4" height="10" rx="1" fill="#a78bfa"/>
+    </svg>
+    Safetensors&nbsp;<em>Explorer</em>
+  </div>
+  <div class="tagline">inspect model weights · shapes · memory layout · distributions</div>
+  <div class="sp"></div>
+  <button class="btn" id="btnDemo">✦ Load demo model</button>
+  <button class="btn primary" id="btnOpen">Open .safetensors</button>
+  <button class="btn ghost" id="btnReset" hidden>✕ Clear</button>
+</header>
+
+<div id="drop">
+  <div class="dropcard" id="dropcard">
+    <svg width="72" height="72" viewBox="0 0 72 72" fill="none" style="opacity:.9">
+      <rect x="8" y="14" width="56" height="44" rx="8" stroke="#2e3750" stroke-width="2.5"/>
+      <rect x="8" y="14" width="56" height="12" rx="6" fill="#171c29" stroke="#2e3750" stroke-width="2.5"/>
+      <circle cx="16" cy="20" r="2" fill="#5eead4"/><circle cx="23" cy="20" r="2" fill="#38bdf8"/><circle cx="30" cy="20" r="2" fill="#a78bfa"/>
+      <path d="M36 50V33m0 0l-7 7m7-7l7 7" stroke="#5eead4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>Drop a <code>.safetensors</code> file here</h1>
+    <p>Explore tensors, shapes, dtypes, memory layout, weight histograms and matrix heatmaps.</p>
+    <p style="color:var(--tx3);font-size:12.5px">Sharded models welcome — drop all <code>model-0000x-of-0000y.safetensors</code> files at once.</p>
+    <div class="row">
+      <button class="btn primary" id="btnOpen2">Choose files…</button>
+      <button class="btn" id="btnDemo2">✦ Try the demo model</button>
+    </div>
+    <div class="privacy">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" stroke="#5eead4" stroke-width="2"/><path d="M8.5 12l2.5 2.5 4.5-4.5" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/></svg>
+      100% client-side — your weights never leave this page
+    </div>
+    <div class="fine">Supports F64 · F32 · F16 · BF16 · F8 (E4M3/E5M2) · I64–I8 · U64–U8 · BOOL</div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside>
+    <div class="sect"><h3>Files</h3><div id="filelist"></div></div>
+    <div class="sect"><h3>Summary</h3><div class="card" id="summary"></div></div>
+    <div class="sect"><h3>Dtypes</h3><div class="card" id="dtypes"></div></div>
+    <div class="sect" id="metaSect" hidden><h3>Metadata</h3><div class="card" id="metadata"></div></div>
+  </aside>
+
+  <main>
+    <div class="maphead">
+      <h2>Memory layout</h2>
+      <span class="sub" id="mapsub"></span>
+      <select id="colorMode">
+        <option value="group">color by module</option>
+        <option value="dtype">color by dtype</option>
+      </select>
+    </div>
+    <div id="mapwrap">
+      <canvas id="map"></canvas>
+      <div id="legend"></div>
+    </div>
+
+    <div id="stats"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="table">Tensor table</button>
+      <button class="tab" data-tab="tree">Module tree</button>
+    </div>
+
+    <div id="tab-table">
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="Filter tensors… e.g. layers.0.attn  (regex ok)">
+        <select id="dtypeFilter"><option value="">all dtypes</option></select>
+        <span class="cnt" id="rowcount"></span>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="tbl">
+          <thead><tr>
+            <th data-k="name">Name <span class="arr"></span></th>
+            <th data-k="dtype">Dtype <span class="arr"></span></th>
+            <th data-k="shape">Shape <span class="arr"></span></th>
+            <th data-k="numel" class="num">Params <span class="arr"></span></th>
+            <th data-k="bytes" class="num">Size <span class="arr"></span></th>
+            <th data-k="pct" class="num">% <span class="arr"></span></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="trunc" id="trunc" hidden></div>
+    </div>
+
+    <div id="tab-tree" hidden><div id="tree"></div></div>
+  </main>
+
+  <div id="detail">
+    <button id="closeDetail">✕</button>
+    <div class="empty" id="detailEmpty">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="#9aa3b8" stroke-width="1.6" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-7" stroke="#9aa3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>Select a tensor from the table,<br>tree or memory map to inspect it.</div>
+    </div>
+    <div id="detailBody" hidden></div>
+  </div>
+</div>
+
+<div id="tip"></div>
+<div id="toast"></div>
+<div id="dragoverlay"><div>Drop .safetensors files to load</div></div>
+<input type="file" id="fileInput" multiple accept=".safetensors,.bin,application/octet-stream" hidden>
+
+<script>
+"use strict";
+/*__CORE_START__*/
+// ---------------------------------------------------------------------------
+// Core parsing / decoding — pure functions, no DOM (unit-testable in Node).
+// ---------------------------------------------------------------------------
+const DTYPES = {
+  BOOL:{size:1,kind:'bool'}, U8:{size:1,kind:'uint'}, I8:{size:1,kind:'int'},
+  U16:{size:2,kind:'uint'}, I16:{size:2,kind:'int'}, F16:{size:2,kind:'float'},
+  BF16:{size:2,kind:'float'}, U32:{size:4,kind:'uint'}, I32:{size:4,kind:'int'},
+  F32:{size:4,kind:'float'}, U64:{size:8,kind:'uint'}, I64:{size:8,kind:'int'},
+  F64:{size:8,kind:'float'}, F8_E4M3:{size:1,kind:'float'}, F8_E5M2:{size:1,kind:'float'},
+  F4:{size:0.5,kind:'packed'}, F6_E2M3:{size:0.75,kind:'packed'}, F6_E3M2:{size:0.75,kind:'packed'},
+};
+const MAX_HEADER = 100 * 1024 * 1024; // spec limit
+
+function numelOf(shape){ let n = 1; for (const d of shape) n *= d; return n; }
+
+// Parse the JSON header. dataStart = 8 + headerSize; dataSize = file bytes after header.
+function parseHeader(headerStr, dataSize){
+  let obj;
+  try { obj = JSON.parse(headerStr); }
+  catch(e){ throw new Error('Header is not valid JSON — is this a .safetensors file?'); }
+  if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) throw new Error('Header must be a JSON object.');
+  const tensors = []; const warnings = [];
+  let metadata = null;
+  for (const [name, info] of Object.entries(obj)){
+    if (name === '__metadata__'){ metadata = info; continue; }
+    if (!info || typeof info !== 'object' || !Array.isArray(info.shape) || !Array.isArray(info.data_offsets)){
+      warnings.push('Skipping malformed entry: ' + name); continue;
+    }
+    const dtype = String(info.dtype || '?');
+    const shape = info.shape.map(Number);
+    const [begin, end] = info.data_offsets.map(Number);
+    const numel = numelOf(shape);
+    const bytes = end - begin;
+    const spec = DTYPES[dtype];
+    if (!(begin >= 0 && end >= begin && end <= dataSize))
+      warnings.push(name + ': data_offsets [' + begin + ',' + end + '] outside data section (' + dataSize + ' B)');
+    if (spec && spec.kind !== 'packed' && bytes !== numel * spec.size && numel > 0)
+      warnings.push(name + ': byte size ' + bytes + ' ≠ numel×itemsize ' + (numel * spec.size));
+    tensors.push({ name, dtype, shape, begin, end, numel, bytes });
+  }
+  tensors.sort((a,b) => a.begin - b.begin || a.name.localeCompare(b.name));
+  return { tensors, metadata, warnings };
+}
+
+// Read just the header of a File/Blob (never loads the whole file).
+async function readHeader(file){
+  if (file.size < 10) throw new Error('File too small to be safetensors.');
+  const lenBuf = await file.slice(0, 8).arrayBuffer();
+  const n = Number(new DataView(lenBuf).getBigUint64(0, true));
+  if (n <= 0 || n > MAX_HEADER || 8 + n > file.size) throw new Error('Invalid header length (' + n + ') — not a safetensors file?');
+  const headerStr = await file.slice(8, 8 + n).text();
+  const parsed = parseHeader(headerStr, file.size - 8 - n);
+  return { ...parsed, headerSize: n, dataStart: 8 + n, dataSize: file.size - 8 - n };
+}
+
+// --- float decoding helpers -------------------------------------------------
+const POW2 = (() => { const t = new Float64Array(64); for (let i = 0; i < 64; i++) t[i] = Math.pow(2, i - 32); return t; })();
+function p2(e){ return Math.pow(2, e); }
+
+function halfToFloat(h){
+  const s = (h & 0x8000) ? -1 : 1, e = (h >> 10) & 0x1F, m = h & 0x3FF;
+  if (e === 0)  return s * p2(-14) * (m / 1024);
+  if (e === 31) return m ? NaN : s * Infinity;
+  return s * p2(e - 15) * (1 + m / 1024);
+}
+function bf16ToFloat(h){
+  const s = (h & 0x8000) ? -1 : 1, e = (h >> 7) & 0xFF, m = h & 0x7F;
+  if (e === 0)   return s * p2(-126) * (m / 128);
+  if (e === 255) return m ? NaN : s * Infinity;
+  return s * p2(e - 127) * (1 + m / 128);
+}
+function f8e4m3ToFloat(b){ // E4M3FN: no inf, NaN only at 0x7F/0xFF, bias 7
+  const s = (b & 0x80) ? -1 : 1, e = (b >> 3) & 0xF, m = b & 0x7;
+  if (e === 15 && m === 7) return NaN;
+  if (e === 0) return s * p2(-6) * (m / 8);
+  return s * p2(e - 7) * (1 + m / 8);
+}
+function f8e5m2ToFloat(b){ // bias 15
+  const s = (b & 0x80) ? -1 : 1, e = (b >> 2) & 0x1F, m = b & 0x3;
+  if (e === 31) return m ? NaN : s * Infinity;
+  if (e === 0)  return s * p2(-14) * (m / 4);
+  return s * p2(e - 15) * (1 + m / 4);
+}
+
+// Decode an ArrayBuffer of raw tensor bytes into a Float64Array of values.
+// Returns null for unsupported (packed) dtypes.
+function decodeBuffer(buf, dtype){
+  const spec = DTYPES[dtype];
+  if (!spec || spec.kind === 'packed') return null;
+  const n = Math.floor(buf.byteLength / spec.size);
+  const out = new Float64Array(n);
+  const dv = new DataView(buf);
+  switch (dtype){
+    case 'F64': for (let i = 0; i < n; i++) out[i] = dv.getFloat64(i * 8, true); break;
+    case 'F32': for (let i = 0; i < n; i++) out[i] = dv.getFloat32(i * 4, true); break;
+    case 'F16': for (let i = 0; i < n; i++) out[i] = halfToFloat(dv.getUint16(i * 2, true)); break;
+    case 'BF16': for (let i = 0; i < n; i++) out[i] = bf16ToFloat(dv.getUint16(i * 2, true)); break;
+    case 'I64': for (let i = 0; i < n; i++) out[i] = Number(dv.getBigInt64(i * 8, true)); break;
+    case 'U64': for (let i = 0; i < n; i++) out[i] = Number(dv.getBigUint64(i * 8, true)); break;
+    case 'I32': for (let i = 0; i < n; i++) out[i] = dv.getInt32(i * 4, true); break;
+    case 'U32': for (let i = 0; i < n; i++) out[i] = dv.getUint32(i * 4, true); break;
+    case 'I16': for (let i = 0; i < n; i++) out[i] = dv.getInt16(i * 2, true); break;
+    case 'U16': for (let i = 0; i < n; i++) out[i] = dv.getUint16(i * 2, true); break;
+    case 'I8':  for (let i = 0; i < n; i++) out[i] = dv.getInt8(i); break;
+    case 'U8':  for (let i = 0; i < n; i++) out[i] = dv.getUint8(i); break;
+    case 'BOOL':for (let i = 0; i < n; i++) out[i] = dv.getUint8(i) ? 1 : 0; break;
+    case 'F8_E4M3': for (let i = 0; i < n; i++) out[i] = f8e4m3ToFloat(dv.getUint8(i)); break;
+    case 'F8_E5M2': for (let i = 0; i < n; i++) out[i] = f8e5m2ToFloat(dv.getUint8(i)); break;
+    default: return null;
+  }
+  return out;
+}
+
+// Single-pass stats (Welford) over decoded values.
+function computeStats(vals){
+  let n = 0, mean = 0, m2 = 0, min = Infinity, max = -Infinity;
+  let zeros = 0, nans = 0, infs = 0, finite = 0;
+  for (let i = 0; i < vals.length; i++){
+    const v = vals[i];
+    if (Number.isNaN(v)){ nans++; continue; }
+    if (!Number.isFinite(v)){ infs++; continue; }
+    finite++;
+    if (v === 0) zeros++;
+    if (v < min) min = v;
+    if (v > max) max = v;
+    n++;
+    const d = v - mean; mean += d / n; m2 += d * (v - mean);
+  }
+  return {
+    sampled: vals.length, finite, zeros, nans, infs,
+    min: finite ? min : NaN, max: finite ? max : NaN,
+    mean: n ? mean : NaN, std: n ? Math.sqrt(Math.max(0, m2 / n)) : NaN,
+    zeroPct: finite ? 100 * zeros / finite : NaN,
+  };
+}
+
+function histogram(vals, stats, bins = 60){
+  const { min, max } = stats;
+  if (!stats.finite) return null;
+  const counts = new Uint32Array(bins);
+  if (min === max){ counts[0] = stats.finite; return { counts, min, max, bins: 1 }; }
+  const scale = bins / (max - min);
+  for (let i = 0; i < vals.length; i++){
+    const v = vals[i];
+    if (!Number.isFinite(v)) continue;
+    let b = Math.floor((v - min) * scale);
+    if (b >= bins) b = bins - 1; if (b < 0) b = 0;
+    counts[b]++;
+  }
+  return { counts, min, max, bins };
+}
+
+// Stride-sample a decoded array down to at most `cap` values.
+function sampleValues(vals, cap){
+  if (vals.length <= cap) return vals;
+  const stride = vals.length / cap;
+  const out = new Float64Array(cap);
+  for (let i = 0; i < cap; i++) out[i] = vals[Math.floor(i * stride)];
+  return out;
+}
+
+// --- demo model builder (pure) ----------------------------------------------
+function buildDemoSafetensors(){
+  // Tiny transformer-ish model with mixed dtypes for a rich demo.
+  let seed = 42;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const normal = () => { // Box–Muller
+    const u = Math.max(rand(), 1e-9), v = rand();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  const H = 128, V = 512, I = 384, L = 4;
+  const defs = [];
+  const add = (name, dtype, shape, gen) => defs.push({ name, dtype, shape, gen });
+  add('model.embed_tokens.weight', 'BF16', [V, H], () => normal() * 0.02);
+  for (let l = 0; l < L; l++){
+    const p = 'model.layers.' + l + '.';
+    const s = 0.02 / Math.sqrt(l + 1);
+    add(p + 'input_layernorm.weight', 'F32', [H], () => 1 + normal() * 0.02);
+    add(p + 'self_attn.q_proj.weight', 'F16', [H, H], () => normal() * s);
+    add(p + 'self_attn.k_proj.weight', 'F16', [H, H], () => normal() * s);
+    add(p + 'self_attn.v_proj.weight', 'F16', [H, H], () => normal() * s);
+    add(p + 'self_attn.o_proj.weight', 'F16', [H, H], () => normal() * s);
+    add(p + 'post_attention_layernorm.weight', 'F32', [H], () => 1 + normal() * 0.02);
+    add(p + 'mlp.gate_proj.weight', 'F16', [I, H], () => normal() * s);
+    add(p + 'mlp.up_proj.weight',   'F16', [I, H], () => normal() * s);
+    add(p + 'mlp.down_proj.weight', 'F16', [H, I], () => normal() * s);
+    add(p + 'mlp.act_mask', 'BOOL', [I], () => (rand() < 0.12 ? 1 : 0));
+  }
+  add('model.norm.weight', 'F32', [H], () => 1 + normal() * 0.02);
+  add('lm_head.weight', 'F16', [V, H], () => normal() * 0.02);
+  add('model.position_ids', 'I64', [256], (() => { let i = 0; return () => i++; })());
+
+  const encF16 = (x) => { // float -> half bits (round-to-nearest-ish via Math.fround trick not avail; simple encode)
+    if (Number.isNaN(x)) return 0x7E00;
+    const s = x < 0 ? 0x8000 : 0; const a = Math.abs(x);
+    if (a >= 65520) return s | 0x7C00;
+    if (a < 6.103515625e-5){ const m = Math.round(a / Math.pow(2, -24)); return s | m; }
+    const e = Math.floor(Math.log2(a)); const m = Math.round((a / Math.pow(2, e) - 1) * 1024);
+    if (m === 1024) return s | ((e + 1 + 15) << 10);
+    return s | ((e + 15) << 10) | m;
+  };
+  const encBF16 = (x) => { const b = new ArrayBuffer(4); new Float32Array(b)[0] = x; return new Uint16Array(b)[1]; };
+
+  const header = { __metadata__: { format: 'pt', demo: 'tiny-transformer', hidden_size: String(H), layers: String(L) } };
+  const blobs = []; let off = 0;
+  for (const d of defs){
+    const n = numelOf(d.shape); const spec = DTYPES[d.dtype];
+    const buf = new ArrayBuffer(n * spec.size); const dv = new DataView(buf);
+    for (let i = 0; i < n; i++){
+      const x = d.gen();
+      if (d.dtype === 'F32') dv.setFloat32(i * 4, x, true);
+      else if (d.dtype === 'F16') dv.setUint16(i * 2, encF16(x), true);
+      else if (d.dtype === 'BF16') dv.setUint16(i * 2, encBF16(x), true);
+      else if (d.dtype === 'I64') dv.setBigInt64(i * 8, BigInt(x), true);
+      else if (d.dtype === 'BOOL') dv.setUint8(i, x ? 1 : 0);
+    }
+    header[d.name] = { dtype: d.dtype, shape: d.shape, data_offsets: [off, off + buf.byteLength] };
+    blobs.push(buf); off += buf.byteLength;
+  }
+  let hjson = JSON.stringify(header);
+  while (hjson.length % 8 !== 0) hjson += ' '; // pad like the reference impl
+  const hbytes = new TextEncoder().encode(hjson);
+  const total = 8 + hbytes.length + off;
+  const out = new ArrayBuffer(total); const u8 = new Uint8Array(out);
+  new DataView(out).setBigUint64(0, BigInt(hbytes.length), true);
+  u8.set(hbytes, 8);
+  let pos = 8 + hbytes.length;
+  for (const b of blobs){ u8.set(new Uint8Array(b), pos); pos += b.byteLength; }
+  return out;
+}
+/*__CORE_END__*/
+
+// ---------------------------------------------------------------------------
+// UI layer
+// ---------------------------------------------------------------------------
+const $ = (id) => document.getElementById(id);
+const state = {
+  files: [],          // {file, name, size, header:{tensors,metadata,warnings,headerSize,dataStart,dataSize}}
+  active: 0,
+  selected: null,     // {fi, tensor}
+  sortKey: 'begin', sortDir: 1,
+  colorMode: 'group',
+  mapRects: [],       // for hit-testing
+  detailToken: 0,
+};
+const PALETTE = ['#5eead4','#38bdf8','#a78bfa','#f472b6','#fbbf24','#34d399','#fb923c','#818cf8','#f87171','#a3e635','#22d3ee','#e879f9'];
+const DT_COLORS = { F64:'#1d4ed8', F32:'#38bdf8', F16:'#5eead4', BF16:'#a78bfa', F8_E4M3:'#2dd4bf', F8_E5M2:'#14b8a6',
+  I64:'#fb923c', I32:'#fbbf24', I16:'#facc15', I8:'#fde047', U64:'#f97316', U32:'#f59e0b', U16:'#fcd34d', U8:'#fef08a',
+  BOOL:'#f472b6', F4:'#64748b', F6_E2M3:'#94a3b8', F6_E3M2:'#cbd5e1' };
+const dtColor = (dt) => DT_COLORS[dt] || '#94a3b8';
+
+function fmtBytes(b){
+  if (b == null || isNaN(b)) return '–';
+  if (b < 1024) return b + ' B';
+  const u = ['KB','MB','GB','TB']; let i = -1;
+  do { b /= 1024; i++; } while (b >= 1024 && i < u.length - 1);
+  return (b >= 100 ? b.toFixed(0) : b >= 10 ? b.toFixed(1) : b.toFixed(2)) + ' ' + u[i];
+}
+function fmtNum(n){
+  if (n == null || isNaN(n)) return '–';
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return String(n);
+}
+function fmtVal(v){
+  if (v == null || Number.isNaN(v)) return 'NaN';
+  if (!Number.isFinite(v)) return v > 0 ? '+∞' : '−∞';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e5 || a < 1e-4) return v.toExponential(3);
+  if (Number.isInteger(v) && a < 1e6) return String(v);
+  return a >= 100 ? v.toFixed(2) : v.toFixed(5);
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 4200);
+}
+const groupKey = (name) => { const p = name.split('.'); return p.length >= 2 ? p[0] + '.' + p[1] : p[0]; };
+
+// ---------- loading ----------
+async function loadFiles(fileList){
+  const files = Array.from(fileList);
+  if (!files.length) return;
+  let loaded = 0;
+  for (const f of files){
+    try {
+      const header = await readHeader(f);
+      state.files.push({ file: f, name: f.name, size: f.size, header });
+      loaded++;
+      if (header.warnings.length) console.warn(header.warnings);
+    } catch(e){ toast('“' + f.name + '”: ' + e.message); }
+  }
+  if (!loaded) return;
+  state.files.sort((a,b) => a.name.localeCompare(b.name, undefined, {numeric:true}));
+  state.active = state.files.length - loaded; // first newly loaded
+  state.selected = null;
+  $('drop').style.display = 'none';
+  $('app').hidden = false;
+  $('btnReset').hidden = false;
+  renderAll();
+}
+
+function loadDemo(){
+  const buf = buildDemoSafetensors();
+  const f = new File([buf], 'demo-tiny-transformer.safetensors', { type: 'application/octet-stream' });
+  loadFiles([f]);
+}
+
+function reset(){
+  state.files = []; state.active = 0; state.selected = null;
+  $('app').hidden = true; $('drop').style.display = 'flex'; $('btnReset').hidden = true;
+  $('fileInput').value = '';
+}
+
+// ---------- render: sidebar ----------
+function renderSidebar(){
+  const fl = $('filelist'); fl.innerHTML = '';
+  state.files.forEach((f, i) => {
+    const d = document.createElement('div');
+    d.className = 'fileitem' + (i === state.active ? ' active' : '');
+    d.innerHTML = '<span class="fn">' + esc(f.name) + '</span><span class="fs">' + fmtBytes(f.size) + ' · ' + f.header.tensors.length + ' tensors</span>';
+    d.onclick = () => { state.active = i; state.selected = null; renderAll(); };
+    fl.appendChild(d);
+  });
+  const F = state.files[state.active];
+  const ts = F.header.tensors;
+  const params = ts.reduce((s,t) => s + t.numel, 0);
+  const dataBytes = ts.reduce((s,t) => s + t.bytes, 0);
+  const totalAll = state.files.reduce((s,f) => s + f.size, 0);
+  const paramsAll = state.files.reduce((s,f) => s + f.header.tensors.reduce((a,t) => a + t.numel, 0), 0);
+  $('summary').innerHTML =
+    '<div class="kv"><span>File size</span><b>' + fmtBytes(F.size) + '</b></div>' +
+    '<div class="kv"><span>Header</span><b>' + fmtBytes(F.header.headerSize) + '</b></div>' +
+    '<div class="kv"><span>Tensors</span><b>' + ts.length.toLocaleString() + '</b></div>' +
+    '<div class="kv"><span>Parameters</span><b>' + fmtNum(params) + '</b></div>' +
+    '<div class="kv"><span>Tensor data</span><b>' + fmtBytes(dataBytes) + '</b></div>' +
+    (state.files.length > 1
+      ? '<div class="kv" style="border-top:1px solid var(--line);margin-top:5px;padding-top:6px"><span>All ' + state.files.length + ' files</span><b>' + fmtBytes(totalAll) + '</b></div>' +
+        '<div class="kv"><span>Total params</span><b>' + fmtNum(paramsAll) + '</b></div>'
+      : '');
+  // dtype breakdown
+  const byDt = {};
+  for (const t of ts){ (byDt[t.dtype] = byDt[t.dtype] || { n:0, bytes:0 }).n++; byDt[t.dtype].bytes += t.bytes; }
+  const entries = Object.entries(byDt).sort((a,b) => b[1].bytes - a[1].bytes);
+  const maxB = Math.max(...entries.map(e => e[1].bytes), 1);
+  $('dtypes').innerHTML = entries.map(([dt, v]) =>
+    '<div class="dtrow"><span class="sw" style="background:' + dtColor(dt) + '"></span><span class="nm">' + dt + '</span>' +
+    '<span class="bar"><i style="width:' + (100 * v.bytes / maxB).toFixed(1) + '%;background:' + dtColor(dt) + '"></i></span>' +
+    '<span class="ct">' + v.n + '×</span></div>').join('');
+  const df = $('dtypeFilter'); const cur = df.value;
+  df.innerHTML = '<option value="">all dtypes</option>' + entries.map(([dt]) => '<option>' + dt + '</option>').join('');
+  df.value = entries.some(e => e[0] === cur) ? cur : '';
+  // metadata
+  const md = F.header.metadata;
+  $('metaSect').hidden = !md;
+  if (md) $('metadata').innerHTML = Object.entries(md).map(([k,v]) => '<div class="meta"><b>' + esc(k) + '</b> = ' + esc(v) + '</div>').join('');
+}
+
+// ---------- render: stats strip ----------
+function renderStats(){
+  const F = state.files[state.active];
+  const ts = F.header.tensors;
+  const params = ts.reduce((s,t) => s + t.numel, 0);
+  const biggest = ts.reduce((m,t) => t.bytes > (m ? m.bytes : -1) ? t : m, null);
+  const groups = new Set(ts.map(t => groupKey(t.name)));
+  $('stats').innerHTML =
+    '<div class="stat"><div class="v">' + fmtNum(params) + '</div><div class="l">parameters</div></div>' +
+    '<div class="stat"><div class="v">' + ts.length.toLocaleString() + '</div><div class="l">tensors</div></div>' +
+    '<div class="stat"><div class="v">' + groups.size + '</div><div class="l">modules</div></div>' +
+    '<div class="stat"><div class="v">' + fmtBytes(F.size) + '</div><div class="l">file size</div></div>' +
+    '<div class="stat"><div class="v" style="font-size:13px;padding-top:5px" title="' + esc(biggest ? biggest.name : '') + '">' + (biggest ? fmtBytes(biggest.bytes) : '–') + '</div><div class="l">largest tensor</div></div>';
+}
+
+// ---------- render: memory map ----------
+function groupColors(ts){
+  const totals = {};
+  for (const t of ts){ const g = groupKey(t.name); totals[g] = (totals[g] || 0) + t.bytes; }
+  const sorted = Object.entries(totals).sort((a,b) => b[1] - a[1]);
+  const map = {};
+  sorted.forEach(([g], i) => { map[g] = PALETTE[i % PALETTE.length]; });
+  return { map, sorted };
+}
+
+function renderMap(){
+  const F = state.files[state.active];
+  const ts = F.header.tensors.filter(t => t.bytes > 0);
+  const data = F.header.dataSize || 1;
+  $('mapsub').textContent = 'data section · ' + fmtBytes(F.header.dataSize) + ' · ' + ts.length + ' regions';
+  const cv = $('map');
+  const W = cv.clientWidth || 600, H = 64, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#0b0e14'; ctx.fillRect(0, 0, W, H);
+  const gc = groupColors(ts);
+  const rects = [];
+  for (const t of ts){
+    const x = t.begin / data * W;
+    const w = Math.max(t.bytes / data * W, 0.75);
+    const color = state.colorMode === 'dtype' ? dtColor(t.dtype) : gc.map[groupKey(t.name)];
+    ctx.fillStyle = color;
+    ctx.fillRect(x, 4, w, H - 8);
+    rects.push({ x, w, t, color });
+  }
+  // selection highlight
+  if (state.selected && state.selected.fi === state.active){
+    const r = rects.find(r => r.t.name === state.selected.tensor.name);
+    if (r){
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.strokeRect(r.x + 1, 5, Math.max(r.w - 2, 1.5), H - 10);
+    }
+  }
+  state.mapRects = rects;
+  // legend
+  let legend;
+  if (state.colorMode === 'dtype'){
+    const byDt = {};
+    for (const t of ts) byDt[t.dtype] = (byDt[t.dtype] || 0) + t.bytes;
+    legend = Object.entries(byDt).sort((a,b) => b[1] - a[1]).slice(0, 12)
+      .map(([dt, b]) => ({ label: dt + ' · ' + fmtBytes(b), color: dtColor(dt), key: dt }));
+  } else {
+    legend = gc.sorted.slice(0, 10).map(([g, b]) => ({ label: g + ' · ' + fmtBytes(b), color: gc.map[g], key: g }));
+    if (gc.sorted.length > 10) legend.push({ label: '+' + (gc.sorted.length - 10) + ' more', color: '#475569', key: null });
+  }
+  $('legend').innerHTML = legend.map(l =>
+    '<span class="lg" data-key="' + esc(l.key || '') + '"><span class="sw" style="background:' + l.color + '"></span>' + esc(l.label) + '</span>').join('');
+  $('legend').querySelectorAll('.lg').forEach(el => {
+    el.onclick = () => {
+      const k = el.dataset.key; if (!k) return;
+      $('search').value = state.colorMode === 'dtype' ? '' : '^' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (state.colorMode === 'dtype') $('dtypeFilter').value = k;
+      switchTab('table'); renderTable();
+    };
+  });
+}
+
+function mapHit(ev){
+  const cv = $('map'); const r = cv.getBoundingClientRect();
+  const x = ev.clientX - r.left;
+  const rects = state.mapRects;
+  let best = null;
+  for (const rc of rects){ if (x >= rc.x - 0.5 && x <= rc.x + rc.w + 0.5){ best = rc; if (x >= rc.x && x <= rc.x + rc.w) break; } }
+  return best;
+}
+
+// ---------- render: table ----------
+function currentRows(){
+  const F = state.files[state.active];
+  let rows = F.header.tensors.slice();
+  const q = $('search').value.trim();
+  const dtf = $('dtypeFilter').value;
+  if (q){
+    let re = null; try { re = new RegExp(q, 'i'); } catch(e){}
+    rows = rows.filter(t => re ? re.test(t.name) : t.name.toLowerCase().includes(q.toLowerCase()));
+  }
+  if (dtf) rows = rows.filter(t => t.dtype === dtf);
+  const k = state.sortKey, dir = state.sortDir;
+  const data = F.header.dataSize || 1;
+  rows.sort((a,b) => {
+    let va, vb;
+    switch (k){
+      case 'name': return dir * a.name.localeCompare(b.name, undefined, {numeric:true});
+      case 'dtype': va = a.dtype; vb = b.dtype; break;
+      case 'shape': va = a.shape.join(','); vb = b.shape.join(','); break;
+      case 'numel': va = a.numel; vb = b.numel; break;
+      case 'bytes': va = a.bytes; vb = b.bytes; break;
+      case 'pct': va = a.bytes; vb = b.bytes; break;
+      default: va = a.begin; vb = b.begin;
+    }
+    return dir * (va < vb ? -1 : va > vb ? 1 : 0);
+  });
+  return rows;
+}
+
+function renderTable(){
+  const F = state.files[state.active];
+  const rows = currentRows();
+  const CAP = 1500;
+  const shown = rows.slice(0, CAP);
+  const data = F.header.dataSize || 1;
+  const tb = $('tbody');
+  const frag = document.createDocumentFragment();
+  for (const t of shown){
+    const tr = document.createElement('tr');
+    if (state.selected && state.selected.fi === state.active && state.selected.tensor.name === t.name) tr.className = 'sel';
+    tr.innerHTML =
+      '<td class="name" title="' + esc(t.name) + '">' + esc(t.name) + '</td>' +
+      '<td><span class="dtchip" style="background:' + dtColor(t.dtype) + '22;color:' + dtColor(t.dtype) + '">' + t.dtype + '</span></td>' +
+      '<td class="shape">[' + t.shape.join(', ') + ']</td>' +
+      '<td class="num">' + t.numel.toLocaleString() + '</td>' +
+      '<td class="num">' + fmtBytes(t.bytes) + '</td>' +
+      '<td class="num">' + (100 * t.bytes / data).toFixed(1) + '</td>';
+    tr.onclick = () => selectTensor(state.active, t);
+    frag.appendChild(tr);
+  }
+  tb.innerHTML = ''; tb.appendChild(frag);
+  $('rowcount').textContent = rows.length.toLocaleString() + ' / ' + F.header.tensors.length.toLocaleString();
+  $('trunc').hidden = rows.length <= CAP;
+  if (rows.length > CAP) $('trunc').textContent = 'Showing first ' + CAP + ' of ' + rows.length + ' — refine the filter to see more.';
+  document.querySelectorAll('#tbl thead th').forEach(th => {
+    th.querySelector('.arr').textContent = th.dataset.k === state.sortKey ? (state.sortDir > 0 ? '▲' : '▼') : '';
+  });
+}
+
+// ---------- render: tree ----------
+function renderTree(){
+  const F = state.files[state.active];
+  const root = { children: {}, tensors: [], numel: 0, bytes: 0 };
+  for (const t of F.header.tensors){
+    const parts = t.name.split('.');
+    let node = root;
+    node.numel += t.numel; node.bytes += t.bytes;
+    for (let i = 0; i < parts.length - 1; i++){
+      const p = parts[i];
+      node = node.children[p] || (node.children[p] = { children: {}, tensors: [], numel: 0, bytes: 0 });
+      node.numel += t.numel; node.bytes += t.bytes;
+    }
+    node.tensors.push(t);
+  }
+  const build = (node, depth) => {
+    const wrap = document.createElement('div');
+    const kids = Object.entries(node.children).sort((a,b) => {
+      const na = parseInt(a[0], 10), nb = parseInt(b[0], 10);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return b[1].bytes - a[1].bytes;
+    });
+    for (const [seg, child] of kids){
+      const det = document.createElement('details');
+      if (depth < 1) det.open = true;
+      const sum = document.createElement('summary');
+      const count = child.tensors.length;
+      sum.innerHTML = '<span class="car">▶</span><span class="seg">' + esc(seg) + '</span>' +
+        '<span class="agg">' + fmtNum(child.numel) + ' · ' + fmtBytes(child.bytes) + '</span>';
+      det.appendChild(sum);
+      let built = false;
+      det.addEventListener('toggle', () => {
+        if (det.open && !built){ built = true; det.appendChild(build(child, depth + 1)); }
+      });
+      if (det.open){ built = true; det.appendChild(build(child, depth + 1)); }
+      wrap.appendChild(det);
+    }
+    for (const t of node.tensors){
+      const leafName = t.name.split('.').pop();
+      const b = document.createElement('button');
+      b.dataset.name = t.name;
+      b.className = 'leaf' + (state.selected && state.selected.fi === state.active && state.selected.tensor.name === t.name ? ' sel' : '');
+      b.innerHTML = '<span class="dtchip" style="background:' + dtColor(t.dtype) + '22;color:' + dtColor(t.dtype) + '">' + t.dtype + '</span>' +
+        '<span class="seg">' + esc(leafName) + '</span><span class="agg">[' + t.shape.join(',') + '] · ' + fmtBytes(t.bytes) + '</span>';
+      b.onclick = () => selectTensor(state.active, t);
+      wrap.appendChild(b);
+    }
+    return wrap;
+  };
+  const tree = $('tree'); tree.innerHTML = '';
+  tree.appendChild(build(root, 0));
+}
+
+// ---------- detail panel ----------
+async function selectTensor(fi, t){
+  state.selected = { fi, tensor: t };
+  const token = ++state.detailToken;
+  $('detail').classList.add('open');
+  $('detailEmpty').style.display = 'none';
+  const body = $('detailBody'); body.hidden = false;
+  const F = state.files[fi];
+  const pct = (100 * t.bytes / (F.header.dataSize || 1)).toFixed(2);
+  body.innerHTML =
+    '<div class="dname" id="dname" title="Click to copy name">' + esc(t.name) + '</div>' +
+    (state.files.length > 1 ? '<div class="dfile">' + esc(F.name) + '</div>' : '') +
+    '<div class="chips">' +
+      '<span class="chip" style="color:' + dtColor(t.dtype) + ';border-color:' + dtColor(t.dtype) + '55"><b>' + t.dtype + '</b></span>' +
+      '<span class="chip">shape <b>[' + t.shape.join(', ') + ']</b></span>' +
+      '<span class="chip"><b>' + t.numel.toLocaleString() + '</b> elems</span>' +
+      '<span class="chip"><b>' + fmtBytes(t.bytes) + '</b> · ' + pct + '%</span>' +
+    '</div>' +
+    '<div class="chips"><span class="chip">data offsets <b>' + t.begin.toLocaleString() + ' – ' + t.end.toLocaleString() + '</b></span>' +
+    '<span class="chip">file abs <b>' + (F.header.dataStart + t.begin).toLocaleString() + '</b></span></div>' +
+    '<div id="dContent"><div class="loading">Reading tensor data…</div></div>';
+  $('dname').onclick = () => {
+    try { navigator.clipboard.writeText(t.name).then(() => toast('Copied: ' + t.name)).catch(() => {}); } catch(e){}
+  };
+  renderMap(); renderTable();
+  // lightweight tree highlight — preserves expanded branches
+  document.querySelectorAll('#tree .leaf').forEach(b => b.classList.toggle('sel', b.dataset.name === t.name));
+
+  const content = $('dContent');
+  if (t.numel === 0 || t.bytes === 0){
+    content.innerHTML = '<div class="note">Empty tensor (0 elements).</div>'; return;
+  }
+  const spec = DTYPES[t.dtype];
+  if (!spec || spec.kind === 'packed'){
+    content.innerHTML = '<div class="note">Statistics not supported for dtype ' + esc(t.dtype) + ' (packed format). Layout info above is still exact.</div>'; return;
+  }
+  try {
+    const { vals, sampled, contiguous } = await readTensorValues(F, t);
+    if (token !== state.detailToken) return; // user clicked elsewhere
+    const stats = computeStats(vals);
+    renderDetailStats(content, F, t, vals, stats, sampled, contiguous);
+  } catch(e){
+    if (token !== state.detailToken) return;
+    content.innerHTML = '<div class="note" style="color:var(--err)">Failed to read data: ' + esc(e.message) + '</div>';
+  }
+}
+
+// Read (and possibly window-sample) a tensor's bytes, decode, cap element count.
+const READ_CAP = 48 * 1024 * 1024;      // max bytes read for stats
+const ELEM_CAP = 2_000_000;             // max decoded elements kept
+async function readTensorValues(F, t){
+  const abs = F.header.dataStart + t.begin;
+  let buf, sampled = false;
+  if (t.bytes <= READ_CAP){
+    buf = await F.file.slice(abs, abs + t.bytes).arrayBuffer();
+  } else {
+    sampled = true;
+    const CHUNK = 4 * 1024 * 1024, NCH = 12;
+    const parts = [];
+    for (let i = 0; i < NCH; i++){
+      const start = abs + Math.floor(i * (t.bytes - CHUNK) / (NCH - 1));
+      parts.push(await F.file.slice(start, start + CHUNK).arrayBuffer());
+    }
+    buf = new ArrayBuffer(parts.length * CHUNK);
+    const u8 = new Uint8Array(buf); let p = 0;
+    for (const part of parts){ u8.set(new Uint8Array(part), p); p += part.byteLength; }
+  }
+  let vals = decodeBuffer(buf, t.dtype);
+  if (!vals) throw new Error('unsupported dtype');
+  let contiguous = !sampled; // vals[i] corresponds to element i of the tensor
+  if (vals.length > ELEM_CAP){ vals = sampleValues(vals, ELEM_CAP); sampled = true; contiguous = false; }
+  return { vals, sampled, contiguous };
+}
+
+function renderDetailStats(content, F, t, vals, s, sampled, contiguous){
+  const badge = sampled ? '<span class="badge">sampled</span>' : '';
+  const cell = (label, v, cls) => '<div class="scell ' + (cls || '') + '"><div class="v">' + v + '</div><div class="l">' + label + '</div></div>';
+  let html =
+    '<div class="dsect"><h4>Value statistics ' + badge + '</h4><div class="sgrid">' +
+      cell('mean', fmtVal(s.mean)) + cell('std dev', fmtVal(s.std)) +
+      cell('min', fmtVal(s.min)) + cell('max', fmtVal(s.max)) +
+      cell('zeros', s.finite ? s.zeroPct.toFixed(1) + '%' : '–', s.zeroPct > 50 ? 'good' : '') +
+      cell('NaN / ∞', s.nans + ' / ' + s.infs, (s.nans || s.infs) ? 'bad' : '') +
+    '</div>' +
+    (sampled ? '<div class="note">Large tensor — stats computed from ' + s.sampled.toLocaleString() + ' sampled elements of ' + t.numel.toLocaleString() + '.</div>' : '') +
+    '</div>';
+  const hist = histogram(vals, s, 60);
+  if (hist && s.finite > 0){
+    html += '<div class="dsect"><h4>Distribution</h4><svg id="hist" viewBox="0 0 340 150" preserveAspectRatio="none"></svg>' +
+      '<div class="axis"><span>' + fmtVal(hist.min) + '</span><span>' + (hist.min < 0 && hist.max > 0 ? '0' : '') + '</span><span>' + fmtVal(hist.max) + '</span></div></div>';
+  }
+  if (t.shape.length >= 2){
+    html += '<div class="dsect"><h4>Matrix preview' + (t.shape.length > 2 ? ' <span class="badge">slice [0,…]</span>' : '') + '</h4>' +
+      '<canvas id="heat" width="344" height="220"></canvas>' +
+      '<div class="axis"><span id="heatMin"></span><span>rows × cols shown: <span id="heatDims"></span></span><span id="heatMax"></span></div>' +
+      '<div class="note">Blue = negative · orange = positive · dark ≈ 0 (scaled to 99th percentile |value|).</div></div>';
+  } else if (t.shape.length === 1 && t.numel > 1){
+    html += '<div class="dsect"><h4>Values (ordered)</h4><svg id="spark" viewBox="0 0 340 90" preserveAspectRatio="none" style="height:90px"></svg>' +
+      '<div class="axis"><span>0</span><span>' + (t.numel - 1).toLocaleString() + '</span></div></div>';
+  } else if (t.numel === 1){
+    html += '<div class="dsect"><h4>Scalar value</h4><div class="scell"><div class="v" style="font-size:17px">' + fmtVal(vals[0]) + '</div></div></div>';
+  }
+  content.innerHTML = html;
+  if (hist && s.finite > 0) drawHistogram(hist);
+  if (t.shape.length >= 2) drawHeatmap(F, t, vals, s, contiguous);
+  else if (t.shape.length === 1 && t.numel > 1) drawSpark(vals, s);
+}
+
+function drawHistogram(h){
+  const svg = $('hist'); if (!svg) return;
+  const W = 340, H = 150, n = h.bins;
+  const maxC = Math.max(...h.counts, 1);
+  const bw = W / n;
+  let bars = '';
+  for (let i = 0; i < n; i++){
+    const c = h.counts[i]; if (!c) continue;
+    const bh = Math.max(2, 138 * c / maxC);
+    const center = h.min + (i + 0.5) * (h.max - h.min) / n;
+    const col = h.min === h.max ? '#5eead4' : center < 0 ? '#38bdf8' : center > 0 ? '#fb923c' : '#5eead4';
+    bars += '<rect x="' + (i * bw + 0.5).toFixed(2) + '" y="' + (H - bh).toFixed(2) + '" width="' + Math.max(bw - 1, 0.8).toFixed(2) + '" height="' + bh.toFixed(2) + '" fill="' + col + '" opacity="0.85"><title>' + fmtVal(center) + ': ' + c.toLocaleString() + '</title></rect>';
+  }
+  let zero = '';
+  if (h.min < 0 && h.max > 0){
+    const zx = (0 - h.min) / (h.max - h.min) * W;
+    zero = '<line x1="' + zx + '" y1="0" x2="' + zx + '" y2="' + H + '" stroke="#5f6a84" stroke-width="1" stroke-dasharray="3,3"/>';
+  }
+  svg.innerHTML = '<line x1="0" y1="' + (H - 0.5) + '" x2="' + W + '" y2="' + (H - 0.5) + '" stroke="#232a3b"/>' + bars + zero;
+}
+
+function drawSpark(vals, s){
+  const svg = $('spark'); if (!svg) return;
+  const W = 340, H = 90;
+  const pts = sampleValues(vals, 480);
+  const lo = Number.isFinite(s.min) ? s.min : 0, hi = Number.isFinite(s.max) ? s.max : 1;
+  const span = (hi - lo) || 1;
+  let d = '';
+  for (let i = 0; i < pts.length; i++){
+    const v = Number.isFinite(pts[i]) ? pts[i] : lo;
+    const x = i / (pts.length - 1) * W;
+    const y = H - 6 - (v - lo) / span * (H - 12);
+    d += (i ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1);
+  }
+  let zero = '';
+  if (lo < 0 && hi > 0){ const zy = H - 6 - (0 - lo) / span * (H - 12); zero = '<line x1="0" y1="' + zy + '" x2="' + W + '" y2="' + zy + '" stroke="#5f6a84" stroke-dasharray="3,3" stroke-width="1"/>'; }
+  svg.innerHTML = zero + '<path d="' + d + '" fill="none" stroke="#5eead4" stroke-width="1.4"/>';
+}
+
+// Heatmap of last two dims (first slice for ndim>2). Reads strided rows for huge tensors.
+async function drawHeatmap(F, t, vals, s, contiguous){
+  const cv = $('heat'); if (!cv) return;
+  const rows = t.shape[t.shape.length - 2], cols = t.shape[t.shape.length - 1];
+  if (!rows || !cols) return;
+  const spec = DTYPES[t.dtype];
+  const MAXR = 110, MAXC = 172, ROW_READ_CAP = 8 * 1024 * 1024;
+  const rStep = Math.max(1, Math.ceil(rows / MAXR)), cStep = Math.max(1, Math.ceil(cols / MAXC));
+  const nr = Math.ceil(rows / rStep), nc = Math.ceil(cols / cStep);
+  const mat = new Float64Array(nr * nc).fill(NaN);
+  const rowBytes = cols * spec.size;
+  const sliceElems = rows * cols;
+  const haveFullFirstSlice = contiguous && vals.length >= sliceElems;
+  if (haveFullFirstSlice){
+    for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++)
+      mat[r * nc + c] = vals[(r * rStep) * cols + (c * cStep)];
+  } else {
+    // read up to nr rows directly from the file (first slice only)
+    const base = F.header.dataStart + t.begin;
+    const reads = [];
+    for (let r = 0; r < nr; r++){
+      const off = base + (r * rStep) * rowBytes;
+      const len = Math.min(rowBytes, ROW_READ_CAP, t.bytes - (r * rStep) * rowBytes);
+      reads.push(F.file.slice(off, off + len).arrayBuffer());
+    }
+    const bufs = await Promise.all(reads);
+    for (let r = 0; r < nr; r++){
+      const dec = decodeBuffer(bufs[r], t.dtype);
+      if (!dec) return;
+      for (let c = 0; c < nc; c++){
+        const idx = c * cStep;
+        if (idx < dec.length) mat[r * nc + c] = dec[idx];
+      }
+    }
+  }
+  // robust scale: 99th percentile of |values| (sampled for speed on big tensors)
+  const abs = Array.from(sampleValues(vals, 100000), v => Math.abs(v)).filter(Number.isFinite).sort((a,b) => a - b);
+  let vmax = abs.length ? abs[Math.floor(abs.length * 0.99)] : 1;
+  if (!vmax) vmax = 1;
+  const off = document.createElement('canvas'); off.width = nc; off.height = nr;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(nc, nr);
+  for (let i = 0; i < nr * nc; i++){
+    const v = mat[i];
+    let tt = Number.isFinite(v) ? Math.max(-1, Math.min(1, v / vmax)) : 0;
+    // dark base -> blue (neg) / orange (pos)
+    const base = [23, 28, 41];
+    const target = tt < 0 ? [56, 189, 248] : [251, 146, 60];
+    const a = Math.abs(tt);
+    img.data[i * 4]     = base[0] + (target[0] - base[0]) * a;
+    img.data[i * 4 + 1] = base[1] + (target[1] - base[1]) * a;
+    img.data[i * 4 + 2] = base[2] + (target[2] - base[2]) * a;
+    img.data[i * 4 + 3] = 255;
+  }
+  octx.putImageData(img, 0, 0);
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#171c29'; ctx.fillRect(0, 0, W, H);
+  // fit aspect
+  const scale = Math.min(W / nc, H / nr);
+  const dw = nc * scale, dh = nr * scale;
+  ctx.drawImage(off, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  const mn = $('heatMin'), mx = $('heatMax'), dm = $('heatDims');
+  if (mn) mn.textContent = '−' + fmtVal(vmax);
+  if (mx) mx.textContent = '+' + fmtVal(vmax);
+  if (dm) dm.textContent = nr + '×' + nc + ' of ' + rows + '×' + cols;
+}
+
+// ---------- tabs / events ----------
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  $('tab-table').hidden = name !== 'table';
+  $('tab-tree').hidden = name !== 'tree';
+  if (name === 'tree') renderTree();
+}
+
+function renderAll(){
+  renderSidebar(); renderStats(); renderMap(); renderTable();
+  if (!$('tab-tree').hidden) renderTree();
+  if (!state.selected){
+    $('detailBody').hidden = true;
+    $('detailEmpty').style.display = '';
+  }
+}
+
+function init(){
+  $('btnOpen').onclick = $('btnOpen2').onclick = () => $('fileInput').click();
+  $('btnDemo').onclick = $('btnDemo2').onclick = loadDemo;
+  $('btnReset').onclick = reset;
+  $('fileInput').onchange = (e) => loadFiles(e.target.files);
+  $('closeDetail').onclick = () => $('detail').classList.remove('open');
+  $('colorMode').onchange = (e) => { state.colorMode = e.target.value; renderMap(); };
+  $('search').oninput = renderTable;
+  $('dtypeFilter').onchange = renderTable;
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.querySelectorAll('#tbl thead th').forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    if (state.sortKey === k) state.sortDir *= -1; else { state.sortKey = k; state.sortDir = k === 'name' || k === 'dtype' || k === 'shape' ? 1 : -1; }
+    renderTable();
+  });
+  // map hover / click
+  const cv = $('map'), tip = $('tip');
+  cv.addEventListener('mousemove', (ev) => {
+    const rc = mapHit(ev);
+    if (!rc){ tip.style.display = 'none'; return; }
+    const t = rc.t;
+    tip.innerHTML = '<div class="tn">' + esc(t.name) + '</div>' +
+      '<div class="tr">' + t.dtype + ' · [' + t.shape.join(', ') + '] · ' + fmtNum(t.numel) + ' elems</div>' +
+      '<div class="tr">' + fmtBytes(t.bytes) + ' · offsets ' + t.begin.toLocaleString() + '–' + t.end.toLocaleString() + '</div>';
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.min(ev.clientX + 14, window.innerWidth - tw - 10) + 'px';
+    tip.style.top = (ev.clientY + 16) + 'px';
+  });
+  cv.addEventListener('mouseleave', () => tip.style.display = 'none');
+  cv.addEventListener('click', (ev) => { const rc = mapHit(ev); if (rc) selectTensor(state.active, rc.t); });
+  // drag & drop
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); if (++dragDepth === 1){ $('dragoverlay').classList.add('show'); $('dropcard').classList.add('hot'); } });
+  window.addEventListener('dragleave', (e) => { e.preventDefault(); if (--dragDepth <= 0){ dragDepth = 0; $('dragoverlay').classList.remove('show'); $('dropcard').classList.remove('hot'); } });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => {
+    e.preventDefault(); dragDepth = 0;
+    $('dragoverlay').classList.remove('show'); $('dropcard').classList.remove('hot');
+    if (e.dataTransfer && e.dataTransfer.files.length) loadFiles(e.dataTransfer.files);
+  });
+  window.addEventListener('resize', () => { if (state.files.length) renderMap(); });
+}
+if (typeof document !== 'undefined' && document.getElementById) init();
+</script>
+</body>
+</html>if (typeof document !== 'undefined' && document.getElementById) init();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 
 A web-based explorer for inspecting `.safetensors` files (PyTorch weight files) directly in the browser.
 
-[![Demo](https://img.shields.io/badge/demo-online-blue?logo=github)](https://raw.githubusercontent.com/mranuplaal/tensv/main/safetensors-explorer.html)
+[![Demo](https://img.shields.io/badge/demo-online-blue?logo=github)](https://github.com/mranuplaal/tensv/releases/tag/v1.0.0)
 
 ## Features
 
@@ -26,15 +26,21 @@ A web-based explorer for inspecting `.safetensors` files (PyTorch weight files) 
 
 ## Quick Start
 
-### Local Usage
+#### Local Usage (Recommended)
 
-1. Open `safetensors-explorer.html` in any modern browser (Chrome, Firefox, Edge, Safari)
-2. Click "Choose files…" or drag & drop `.safetensors` files
-3. Explore tensors, shapes, dtype breakdown, and weight distributions
+1. **Download** the file:
+   ```bash
+   curl -L "https://raw.githubusercontent.com/mranuplaal/tensv/main/safetensors-explorer.html" -o safetensors-explorer.html
+   ```
+2. **Open** `safetensors-explorer.html` in any modern browser (Chrome, Firefox, Edge, Safari)
+3. Click "Choose files…" or drag & drop `.safetensors` files
+4. Explore tensors, shapes, dtype breakdown, and weight distributions
 
-### Online Usage
+**Note:** GitHub serves raw `.html` files as `text/plain`, so you need to download and open locally, or use a web server to view it properly.
 
-Open the file directly in a browser or host it on any web server. No server backend is required.
+#### Online Usage
+
+Download and open via GitHub Release: https://github.com/mranuplaal/tensv/releases/tag/v1.0.0
 
 ## File Format Support
 
@@ -52,7 +58,8 @@ The project includes comprehensive tests for the core parsing and decoding logic
 ```bash
 cd tests
 npm install
-npm test
+node test_core.mjs
+node test_ui.mjs
 ```
 
 ### Regenerating Test Fixtures

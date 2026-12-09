@@ -2,7 +2,7 @@
 
 A web-based explorer for inspecting `.safetensors` files (PyTorch weight files) directly in the browser.
 
-[![Demo](https://img.shields.io/badge/demo-online-blue?logo=github)](https://raw.githubusercontent.com/aarni/tensv/main/safetensors-explorer.html)
+[![Demo](https://img.shields.io/badge/demo-online-blue?logo=github)](https://raw.githubusercontent.com/mranuplaal/tensv/main/safetensors-explorer.html)
 
 ## Features
 

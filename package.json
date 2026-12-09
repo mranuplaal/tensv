@@ -15,9 +15,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/aarni/tensv.git"
+    "url": "https://github.com/mranuplaal/tensv.git"
   },
-  "homepage": "https://github.com/aarni/tensv#readme",
+  "homepage": "https://github.com/mranuplaal/tensv#readme",
   "scripts": {
     "test": "cd tests && node test_core.mjs && node test_ui.mjs"
   },
@@ -25,6 +25,6 @@
     "jsdom": "^29.1.1"
   },
   "bugs": {
-    "url": "https://github.com/aarni/tensv/issues"
+    "url": "https://github.com/mranuplaal/tensv/issues"
   }
 }

@@ -1,0 +1,30 @@
+{
+  "name": "safetensors-explorer",
+  "version": "1.0.0",
+  "description": "A web-based explorer for inspecting safetensors files in the browser",
+  "keywords": [
+    "safetensors",
+    "pytorch",
+    "weights",
+    "tensor",
+    "ml",
+    "ai",
+    "model-explorer"
+  ],
+  "author": "Safetensors Explorer Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aarni/tensv.git"
+  },
+  "homepage": "https://github.com/aarni/tensv#readme",
+  "scripts": {
+    "test": "cd tests && node test_core.mjs && node test_ui.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  },
+  "bugs": {
+    "url": "https://github.com/aarni/tensv/issues"
+  }
+}

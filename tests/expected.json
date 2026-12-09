@@ -1,0 +1,293 @@
+{
+ "model.layers.0.attn.q_proj.weight": {
+  "dtype": "F32",
+  "shape": [
+   64,
+   33
+  ],
+  "numel": 2112,
+  "bytes": 8448,
+  "begin": 0,
+  "end": 8448,
+  "finite": 2112,
+  "zeros": 0,
+  "nans": 0,
+  "infs": 0,
+  "min": -0.17223525047302246,
+  "max": 0.15124569833278656,
+  "mean": 0.0005704415457571623,
+  "std": 0.050418194087537796
+ },
+ "model.layers.0.mlp.gate.weight": {
+  "dtype": "F64",
+  "shape": [
+   7,
+   5
+  ],
+  "numel": 35,
+  "bytes": 280,
+  "begin": 8448,
+  "end": 8728,
+  "finite": 35,
+  "zeros": 0,
+  "nans": 0,
+  "infs": 0,
+  "min": -9.415315880038765,
+  "max": 6.869919044207617,
+  "mean": 0.12050945714391416,
+  "std": 3.358235250898278
+ },
+ "model.embed_tokens.weight": {
+  "dtype": "F16",
+  "shape": [
+   128,
+   17
+  ],
+  "numel": 2176,
+  "bytes": 4352,
+  "begin": 8728,
+  "end": 13080,
+  "finite": 2176,
+  "zeros": 0,
+  "nans": 0,
+  "infs": 0,
+  "min": -0.335205078125,
+  "max": 0.306640625,
+  "mean": 7.070140803561491e-05,
+  "std": 0.09876435956390463
+ },
+ "model.layers.1.mlp.up_proj.weight": {
+  "dtype": "BF16",
+  "shape": [
+   40,
+   24
+  ],
+  "numel": 960,
+  "bytes": 1920,
+  "begin": 13080,
+  "end": 15000,
+  "finite": 960,
+  "zeros": 0,
+  "nans": 0,
+  "infs": 0,
+  "min": -0.5859375,
+  "max": 0.65625,
+  "mean": 0.0007612993319829305,
+  "std": 0.20316214678136058
+ },
+ "model.position_ids": {
+  "dtype": "I64",
+  "shape": [
+   10
+  ],
+  "numel": 10,
+  "bytes": 80,
+  "begin": 15000,
+  "end": 15080,
+  "finite": 10,
+  "zeros": 1,
+  "nans": 0,
+  "infs": 0,
+  "min": -1099511627776,
+  "max": 9007199254740991,
+  "mean": 900710201405368.6,
+  "std": 2702163058632474.5
+ },
+ "buf.u8": {
+  "dtype": "U8",
+  "shape": [
+   256
+  ],
+  "numel": 256,
+  "bytes": 256,
+  "begin": 15080,
+  "end": 15336,
+  "finite": 256,
+  "zeros": 1,
+  "nans": 0,
+  "infs": 0,
+  "min": 0,
+  "max": 255,
+  "mean": 127.5,
+  "std": 73.90027063549903
+ },
+ "buf.i8": {
+  "dtype": "I8",
+  "shape": [
+   16
+  ],
+  "numel": 16,
+  "bytes": 16,
+  "begin": 15336,
+  "end": 15352,
+  "finite": 16,
+  "zeros": 2,
+  "nans": 0,
+  "infs": 0,
+  "min": -128,
+  "max": 127,
+  "mean": -1.4375,
+  "std": 63.66216375328442
+ },
+ "buf.i16": {
+  "dtype": "I16",
+  "shape": [
+   9
+  ],
+  "numel": 9,
+  "bytes": 18,
+  "begin": 15352,
+  "end": 15370,
+  "finite": 9,
+  "zeros": 1,
+  "nans": 0,
+  "infs": 0,
+  "min": -32768,
+  "max": 32767,
+  "mean": 493.6666666666667,
+  "std": 15560.516965133973
+ },
+ "buf.i32": {
+  "dtype": "I32",
+  "shape": [
+   5
+  ],
+  "numel": 5,
+  "bytes": 20,
+  "begin": 15370,
+  "end": 15390,
+  "finite": 5,
+  "zeros": 1,
+  "nans": 0,
+  "infs": 0,
+  "min": -2147483648,
+  "max": 2147483647,
+  "mean": -172839506.6,
+  "std": 1418781674.1057315
+ },
+ "mask.bool": {
+  "dtype": "BOOL",
+  "shape": [
+   20
+  ],
+  "numel": 20,
+  "bytes": 20,
+  "begin": 15390,
+  "end": 15410,
+  "finite": 20,
+  "zeros": 11,
+  "nans": 0,
+  "infs": 0,
+  "min": 0,
+  "max": 1,
+  "mean": 0.45,
+  "std": 0.49749371855331004
+ },
+ "fp8.e4m3": {
+  "dtype": "F8_E4M3",
+  "shape": [
+   8
+  ],
+  "numel": 8,
+  "bytes": 8,
+  "begin": 15410,
+  "end": 15418,
+  "finite": 7,
+  "zeros": 1,
+  "nans": 1,
+  "infs": 0,
+  "min": -1.0,
+  "max": 448.0,
+  "mean": 64.28822544642857,
+  "std": 156.6521025943428
+ },
+ "fp8.e5m2": {
+  "dtype": "F8_E5M2",
+  "shape": [
+   8
+  ],
+  "numel": 8,
+  "bytes": 8,
+  "begin": 15418,
+  "end": 15426,
+  "finite": 6,
+  "zeros": 1,
+  "nans": 1,
+  "infs": 1,
+  "min": -1.0,
+  "max": 57344.0,
+  "mean": 9557.666669209799,
+  "std": 21370.697964899104
+ },
+ "scalar.temp": {
+  "dtype": "F32",
+  "shape": [],
+  "numel": 1,
+  "bytes": 4,
+  "begin": 15426,
+  "end": 15430,
+  "finite": 1,
+  "zeros": 0,
+  "nans": 0,
+  "infs": 0,
+  "min": 0.6931471824645996,
+  "max": 0.6931471824645996,
+  "mean": 0.6931471824645996,
+  "std": 0.0
+ },
+ "empty.none": {
+  "dtype": "F32",
+  "shape": [
+   0,
+   4
+  ],
+  "numel": 0,
+  "bytes": 0,
+  "begin": 15430,
+  "end": 15430,
+  "finite": 0,
+  "zeros": 0,
+  "nans": 0,
+  "infs": 0,
+  "min": null,
+  "max": null,
+  "mean": null,
+  "std": null
+ },
+ "sparse.bias": {
+  "dtype": "F32",
+  "shape": [
+   100
+  ],
+  "numel": 100,
+  "bytes": 400,
+  "begin": 15430,
+  "end": 15830,
+  "finite": 100,
+  "zeros": 50,
+  "nans": 0,
+  "infs": 0,
+  "min": -2.0647194385528564,
+  "max": 2.4885151386260986,
+  "mean": 0.004645907208323479,
+  "std": 0.7125608084694495
+ },
+ "special.vals": {
+  "dtype": "F32",
+  "shape": [
+   6
+  ],
+  "numel": 6,
+  "bytes": 24,
+  "begin": 15830,
+  "end": 15854,
+  "finite": 3,
+  "zeros": 1,
+  "nans": 1,
+  "infs": 2,
+  "min": -2.0,
+  "max": 1.0,
+  "mean": -0.3333333333333333,
+  "std": 1.247219128924647
+ }
+}

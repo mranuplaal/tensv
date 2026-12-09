@@ -26,27 +26,21 @@ A web-based explorer for inspecting `.safetensors` files (PyTorch weight files) 
 
 ## Quick Start
 
-#### Local Usage (Recommended)
-
-1. **Download** the file:
-   ```bash
-   curl -L "https://raw.githubusercontent.com/mranuplaal/tensv/main/safetensors-explorer.html" -o safetensors-explorer.html
-   ```
-2. **Open** `safetensors-explorer.html` in any modern browser (Chrome, Firefox, Edge, Safari)
-3. Click "Choose files…" or drag & drop `.safetensors` files
-4. Explore tensors, shapes, dtype breakdown, and weight distributions
-
-**Note:** GitHub serves raw `.html` files as `text/plain`, so you need to download and open locally, or use a web server to view it properly.
-
-#### Online Usage (GitHub Pages)
+#### Online (Recommended)
 
 Open in your browser: https://mranuplaal.github.io/tensv/
 
 No download or local setup required!
 
-#### Alternative: Download from Release
+#### Local Usage
 
-https://github.com/mranuplaal/tensv/releases/tag/v1.0.0
+1. **Download** the file:
+   ```bash
+   curl -L "https://raw.githubusercontent.com/mranuplaal/tensv/main/index.html" -o index.html
+   ```
+2. **Open** `index.html` in any modern browser (Chrome, Firefox, Edge, Safari)
+3. Click "✦ Load demo model" or choose files to upload
+4. Explore tensors, shapes, dtype breakdown, and weight distributions
 
 ## File Format Support
 
@@ -80,15 +74,15 @@ This generates `fixture.safetensors` and `expected.json` for testing.
 ## Project Structure
 
 ```
-├── safetensors-explorer.html  # Main application (single-file, self-contained)
-├── sample.safetensors         # Sample file for testing
-├── tests/                     # Test suite
-│   ├── test_core.mjs          # Unit tests for parsing/decoding
-│   ├── test_ui.mjs            # UI integration tests
-│   ├── make_fixture.py        # Fixture generator
-│   ├── expected.json          # Expected test values
+├── index.html                  # Main application (single-file, self-contained)
+├── sample.safetensors          # Sample file for testing
+├── tests/                      # Test suite
+│   ├── test_core.mjs           # Unit tests for parsing/decoding
+│   ├── test_ui.mjs             # UI integration tests
+│   ├── make_fixture.py         # Fixture generator
+│   ├── expected.json           # Expected test values
 │   └── package.json
-└── serve/                     # Alternative location (mirrors root)
+└── serve/                      # Alternative location (mirrors root)
 ```
 
 ## API Reference (Core Functions)

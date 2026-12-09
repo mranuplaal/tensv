@@ -17,7 +17,7 @@
     "type": "git",
     "url": "https://github.com/mranuplaal/tensv.git"
   },
-  "homepage": "https://github.com/mranuplaal/tensv#readme",
+  "homepage": "https://mranuplaal.github.io/tensv/",
   "scripts": {
     "test": "cd tests && node test_core.mjs && node test_ui.mjs"
   },

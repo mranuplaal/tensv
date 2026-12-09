@@ -2,7 +2,7 @@
 
 A web-based explorer for inspecting `.safetensors` files (PyTorch weight files) directly in the browser.
 
-[![Demo](https://img.shields.io/badge/demo-online-blue?logo=github)](https://github.com/mranuplaal/tensv/releases/tag/v1.0.0)
+[![Demo](https://img.shields.io/badge/demo-online-blue?logo=github)](https://mranuplaal.github.io/tensv/)
 
 ## Features
 
@@ -38,9 +38,15 @@ A web-based explorer for inspecting `.safetensors` files (PyTorch weight files) 
 
 **Note:** GitHub serves raw `.html` files as `text/plain`, so you need to download and open locally, or use a web server to view it properly.
 
-#### Online Usage
+#### Online Usage (GitHub Pages)
 
-Download and open via GitHub Release: https://github.com/mranuplaal/tensv/releases/tag/v1.0.0
+Open in your browser: https://mranuplaal.github.io/tensv/
+
+No download or local setup required!
+
+#### Alternative: Download from Release
+
+https://github.com/mranuplaal/tensv/releases/tag/v1.0.0
 
 ## File Format Support
 
